@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { z } from 'zod';
@@ -84,11 +84,24 @@ export default function Sales() {
   });
   const [errors, setErrors] = useState<Partial<Record<keyof SaleFormData, string>>>({});
   const [selectedProductId, setSelectedProductId] = useState('');
+  const [productSearch, setProductSearch] = useState('');
+  const [showProductDropdown, setShowProductDropdown] = useState(false);
+  const productDropdownRef = useRef<HTMLDivElement>(null);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [showFilters, setShowFilters] = useState(false);
 
   const canCreateSale = isAdmin() || isSales();
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (productDropdownRef.current && !productDropdownRef.current.contains(e.target as Node)) {
+        setShowProductDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Fetch products
   const { data: products = [] } = useQuery<Product[]>({
@@ -224,6 +237,7 @@ export default function Sales() {
       paymentStatus: 'Paid',
     });
     setSelectedProductId('');
+    setProductSearch('');
     setErrors({});
   };
 
@@ -603,22 +617,66 @@ export default function Sales() {
         title="Record New Sale"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Select
-            label="Product"
-            name="productId"
-            value={selectedProductId}
-            onChange={handleChange}
-            error={errors.productId}
-          >
-            <option value="">Select a product</option>
-            {products
-              .filter((p) => p.stockQuantity > 0)
-              .map((product) => (
-                <option key={product._id} value={product._id}>
-                  {product.name} - {product.sku} (Stock: {product.stockQuantity})
-                </option>
-              ))}
-          </Select>
+          <div className="w-full" ref={productDropdownRef}>
+            <label className="label">Product</label>
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search by name or SKU..."
+                value={productSearch}
+                onChange={(e) => {
+                  setProductSearch(e.target.value);
+                  setShowProductDropdown(true);
+                  if (!e.target.value) setSelectedProductId('');
+                }}
+                onFocus={() => setShowProductDropdown(true)}
+                className={`input w-full ${errors.productId ? 'input-error' : ''}`}
+              />
+              {productSearch && (
+                <button
+                  type="button"
+                  onClick={() => { setProductSearch(''); setSelectedProductId(''); setShowProductDropdown(false); }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text-primary"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
+            </div>
+            {showProductDropdown && (
+              <div className="mt-1 max-h-52 overflow-y-auto rounded-xl border border-border bg-surface shadow-metallic z-50 relative">
+                {products
+                  .filter((p) => p.stockQuantity > 0 && (
+                    p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
+                    p.sku.toLowerCase().includes(productSearch.toLowerCase())
+                  ))
+                  .map((product) => (
+                    <button
+                      key={product._id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedProductId(product._id);
+                        setProductSearch(`${product.name} (${product.sku})`);
+                        setShowProductDropdown(false);
+                        setErrors((prev) => ({ ...prev, productId: undefined }));
+                      }}
+                      className={`w-full text-left px-4 py-2.5 hover:bg-surface-hover transition-colors flex justify-between items-center gap-2 ${selectedProductId === product._id ? 'bg-accent-primary/10 text-accent-primary' : 'text-text-primary'}`}
+                    >
+                      <span className="font-medium text-sm">{product.name}</span>
+                      <span className="text-xs text-text-tertiary shrink-0">{product.sku} · {product.stockQuantity} left</span>
+                    </button>
+                  ))}
+                {products.filter((p) => p.stockQuantity > 0 && (
+                  p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
+                  p.sku.toLowerCase().includes(productSearch.toLowerCase())
+                )).length === 0 && (
+                  <p className="text-sm text-text-tertiary px-4 py-3">No products found</p>
+                )}
+              </div>
+            )}
+            {errors.productId && <p className="text-sm text-error mt-1.5">{errors.productId}</p>}
+          </div>
 
           {selectedProduct && (
             <div className="p-4 bg-surface rounded-xl border border-border space-y-2">

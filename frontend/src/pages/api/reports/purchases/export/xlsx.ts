@@ -17,9 +17,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const dateFilter: Record<string, Date> = {};
     if (startDate) dateFilter.$gte = new Date(startDate as string);
     if (endDate) { const end = new Date(endDate as string); end.setHours(23, 59, 59, 999); dateFilter.$lte = end; }
-    const query = dateFilter.$gte || dateFilter.$lte ? { purchaseDate: dateFilter } : {};
+    const query = dateFilter.$gte || dateFilter.$lte ? { date: dateFilter } : {};
 
-    const purchases = await Purchase.find(query).populate('purchasedBy', 'fullName email').sort({ purchaseDate: -1 }).lean();
+    const purchases = await Purchase.find(query).populate('productId', 'name sku').populate('purchasedBy', 'fullName email').sort({ date: -1 }).lean();
     const buffer = await generatePurchasesExcel(purchases);
 
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

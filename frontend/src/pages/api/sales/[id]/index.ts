@@ -44,7 +44,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       await sale.save({ session });
       await product.save({ session });
-      await createAuditLog({ userId: authUser.userId, action: 'create_sale', entityType: 'sale', entityId: sale._id, meta: { productName: product.name, changes: req.body } });
+      await createAuditLog({ userId: authUser.userId, action: 'update_sale', entityType: 'sale', entityId: sale._id, meta: { productName: product.name, changes: req.body } });
       await session.commitTransaction();
 
       res.json({ ok: true, sale: { id: sale._id, quantitySold: sale.quantitySold, unitPriceAtSaleTZS: sale.unitPriceAtSaleTZS, totalPriceTZS: sale.totalPriceTZS, paymentMethod: sale.paymentMethod, paymentStatus: sale.paymentStatus }, message: 'Sale updated successfully.' });
@@ -65,7 +65,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const product = await Product.findById(sale.productId).session(session);
       if (product) { product.stockQuantity += sale.quantitySold; await product.save({ session }); }
 
-      await createAuditLog({ userId: authUser.userId, action: 'create_sale', entityType: 'sale', entityId: sale._id, meta: { productName: sale.productSnapshot.name, quantity: sale.quantitySold, total: sale.totalPriceTZS } });
+      await createAuditLog({ userId: authUser.userId, action: 'delete_sale', entityType: 'sale', entityId: sale._id, meta: { productName: sale.productSnapshot.name, quantity: sale.quantitySold, total: sale.totalPriceTZS } });
       await Sale.findByIdAndDelete(id).session(session);
       await session.commitTransaction();
 

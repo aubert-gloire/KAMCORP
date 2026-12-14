@@ -49,5 +49,5 @@ export const formatStockForCSV = (products: any[]) =>
     'Cost Price (TZS)': product.costPriceTZS,
     'Stock Quantity': product.stockQuantity,
     'Stock Value (TZS)': product.unitPriceTZS * product.stockQuantity,
-    'Status': product.stockQuantity <= 5 ? 'Low Stock' : 'In Stock',
+    'Status': product.stockQuantity <= (product.reorderLevel || 10) ? 'Low Stock' : 'In Stock',
   }));

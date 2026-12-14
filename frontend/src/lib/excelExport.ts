@@ -89,9 +89,9 @@ export const generateStockExcel = async (products: any[]): Promise<ArrayBuffer> 
       costPrice: p.costPriceTZS || 0,
       stockQuantity: p.stockQuantity,
       stockValue: p.stockQuantity * p.unitPriceTZS,
-      status: p.stockQuantity <= 5 ? 'Low Stock' : 'In Stock',
+      status: p.stockQuantity <= (p.reorderLevel || 10) ? 'Low Stock' : 'In Stock',
     });
-    if (p.stockQuantity <= 5) {
+    if (p.stockQuantity <= (p.reorderLevel || 10)) {
       row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
     }
   });

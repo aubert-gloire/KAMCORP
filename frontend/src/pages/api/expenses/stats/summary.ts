@@ -26,8 +26,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const sixMonthsAgo = new Date();
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    const monthlyTrendMatch = Object.keys(dateFilter).length > 0 ? matchStage : { date: { $gte: sixMonthsAgo } };
     const monthlyTrend = await Expense.aggregate([
-      { $match: { date: { $gte: sixMonthsAgo } } },
+      { $match: monthlyTrendMatch },
       { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$date' } }, total: { $sum: '$amount' }, count: { $sum: 1 } } },
       { $sort: { _id: 1 } },
     ]);

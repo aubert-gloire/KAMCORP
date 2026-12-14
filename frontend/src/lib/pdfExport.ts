@@ -107,7 +107,7 @@ export const generateStockPDF = (products: any[]): Promise<Buffer> =>
     doc.fontSize(12).font('Helvetica-Bold').text('Summary', 60, doc.y + 15);
     doc.fontSize(11).font('Helvetica')
       .text(`Total Products: ${products.length}`, 60, doc.y + 10)
-      .text(`Low Stock: ${products.filter(p => p.stockQuantity <= 5 && p.stockQuantity > 0).length}`, 60, doc.y + 5)
+      .text(`Low Stock: ${products.filter(p => p.stockQuantity > 0 && p.stockQuantity <= (p.reorderLevel || 10)).length}`, 60, doc.y + 5)
       .text(`Out of Stock: ${products.filter(p => p.stockQuantity === 0).length}`, 60, doc.y + 5);
     doc.moveDown(3.5);
 
@@ -130,8 +130,9 @@ export const generateStockPDF = (products: any[]): Promise<Buffer> =>
       doc.text(p.sku || 'N/A', 325, y, { width: 60 });
       doc.text(String(p.stockQuantity || 0), 395, y, { width: 40 });
       const qty = p.stockQuantity || 0;
-      const color = qty === 0 ? '#dc2626' : qty <= 5 ? '#f59e0b' : '#16a34a';
-      const status = qty === 0 ? 'Out of Stock' : qty <= 5 ? 'Low Stock' : 'In Stock';
+      const threshold = p.reorderLevel || 10;
+      const color = qty === 0 ? '#dc2626' : qty <= threshold ? '#f59e0b' : '#16a34a';
+      const status = qty === 0 ? 'Out of Stock' : qty <= threshold ? 'Low Stock' : 'In Stock';
       doc.fillColor(color).text(status, 445, y, { width: 90, align: 'center' });
       doc.fillColor('#000000');
       y += 25;

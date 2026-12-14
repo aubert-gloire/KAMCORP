@@ -27,7 +27,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       { $sort: { quantity: -1 } }, { $limit: 1 },
     ]);
 
-    const lowStockCount = await Product.countDocuments({ stockQuantity: { $lte: 5 } });
+    const lowStockCount = await Product.countDocuments({ $expr: { $lte: ['$stockQuantity', { $ifNull: ['$reorderLevel', 10] }] } });
     const thirtyDaysAgo = new Date(today);
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 

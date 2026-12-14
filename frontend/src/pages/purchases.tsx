@@ -77,6 +77,7 @@ export default function Purchases() {
   });
   const [errors, setErrors] = useState<Partial<Record<keyof PurchaseFormData, string>>>({});
   const [selectedProductId, setSelectedProductId] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -228,6 +229,13 @@ export default function Purchases() {
     ? formData.costPrice * formData.quantity
     : 0;
 
+  const filteredPurchases = purchases.filter((p) => {
+    const name = p.productSnapshot?.name || p.product?.name || '';
+    return !searchTerm ||
+      name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.supplier.toLowerCase().includes(searchTerm.toLowerCase());
+  });
+
   // Calculate statistics
   const totalPurchaseCost = purchases.reduce((sum, purchase) => sum + purchase.totalCost, 0);
   const todayPurchases = purchases.filter(
@@ -269,10 +277,25 @@ export default function Purchases() {
         )}
       </div>
 
-      {/* Date Filters */}
+      {/* Filters */}
       <Card>
         <CardContent className="p-4">
-          <div className="flex items-center justify-between mb-4">
+          <div className="mb-4">
+            <div className="relative">
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search by product name or supplier..."
+                className="w-full pl-9 pr-4 py-2 rounded-lg border border-border bg-surface text-text-primary focus:ring-2 focus:ring-accent-primary focus:border-transparent text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
             <button
               onClick={() => setShowFilters(!showFilters)}
               className="flex items-center gap-2 text-accent-primary hover:text-accent-primary/80 transition-colors"
@@ -280,17 +303,18 @@ export default function Purchases() {
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
               </svg>
-              <span className="font-medium">{showFilters ? 'Hide' : 'Show'} Date Filters</span>
+              <span className="font-medium text-sm">{showFilters ? 'Hide' : 'Show'} Date Filters</span>
             </button>
-            {(startDate || endDate) && (
+            {(startDate || endDate || searchTerm) && (
               <button
                 onClick={() => {
                   setStartDate('');
                   setEndDate('');
+                  setSearchTerm('');
                 }}
                 className="text-sm text-text-secondary hover:text-error transition-colors"
               >
-                Clear Filters
+                Clear All
               </button>
             )}
           </div>
@@ -434,7 +458,7 @@ export default function Purchases() {
                 </tr>
               </thead>
               <tbody>
-                {purchases.slice(0, 50).map((purchase) => (
+                {filteredPurchases.slice(0, 100).map((purchase) => (
                   <motion.tr
                     key={purchase._id}
                     className="border-b border-border hover:bg-surface-hover transition-colors"
@@ -508,9 +532,9 @@ export default function Purchases() {
                 ))}
               </tbody>
             </table>
-            {purchases.length === 0 && (
+            {filteredPurchases.length === 0 && (
               <div className="text-center py-12 text-text-secondary">
-                No purchases recorded yet
+                {searchTerm ? `No purchases match "${searchTerm}"` : 'No purchases recorded yet'}
               </div>
             )}
           </div>

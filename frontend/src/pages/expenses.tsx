@@ -81,6 +81,7 @@ export default function Expenses() {
   const [showModal, setShowModal] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [filterCategory, setFilterCategory] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
   const [dateRange, setDateRange] = useState<'7days' | '30days' | '90days' | 'all'>('30days');
 
   const [formData, setFormData] = useState({
@@ -250,11 +251,19 @@ export default function Expenses() {
   };
 
   const getCategoryInfo = (category: string) => {
-    return CATEGORY_OPTIONS.find(opt => opt.value === category) || CATEGORY_OPTIONS[4];
+    return CATEGORY_OPTIONS.find(opt => opt.value === category) ||
+      { value: category, label: category, icon: '📌', color: 'text-text-primary' };
   };
 
   const expenses = expensesData?.data || [];
   const stats = statsData;
+
+  const filteredExpenses = searchTerm
+    ? expenses.filter((e: Expense) =>
+        e.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        e.category.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : expenses;
 
   return (
     <div className="space-y-6">
@@ -276,6 +285,22 @@ export default function Expenses() {
         <Card>
           <CardContent className="p-4">
             <div className="flex flex-col md:flex-row gap-4">
+              <div className="flex-1">
+                <label className="block text-sm font-medium text-text-secondary mb-2">Search</label>
+                <div className="relative">
+                  <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search description or category..."
+                    className="w-full pl-9 pr-4 py-2 rounded-lg border border-border bg-surface text-text-primary focus:ring-2 focus:ring-accent-primary focus:border-transparent"
+                  />
+                </div>
+              </div>
+
               <div className="flex-1">
                 <label className="block text-sm font-medium text-text-secondary mb-2">Category</label>
                 <select
@@ -467,8 +492,10 @@ export default function Expenses() {
           <CardContent>
             {loadingExpenses ? (
               <div className="text-center py-8 text-text-secondary">Loading expenses...</div>
-            ) : expenses.length === 0 ? (
-              <div className="text-center py-8 text-text-secondary">No expenses found</div>
+            ) : filteredExpenses.length === 0 ? (
+              <div className="text-center py-8 text-text-secondary">
+                {searchTerm ? `No expenses match "${searchTerm}"` : 'No expenses found'}
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
@@ -484,7 +511,7 @@ export default function Expenses() {
                     </tr>
                   </thead>
                   <tbody>
-                    {expenses.map((expense: Expense) => {
+                    {filteredExpenses.map((expense: Expense) => {
                       const catInfo = getCategoryInfo(expense.category);
                       return (
                         <tr key={expense._id} className="border-b border-border hover:bg-surface-hover">

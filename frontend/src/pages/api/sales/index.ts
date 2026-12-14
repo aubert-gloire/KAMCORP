@@ -51,11 +51,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const session = await mongoose.startSession();
     session.startTransaction();
     try {
-      const { productId, quantity, paymentMethod, paymentStatus = 'Paid', sellingPrice } = req.body;
-      if (!productId || !quantity || !sellingPrice || !paymentMethod) {
+      const { productId, quantity, paymentMethod: rawMethod, paymentStatus: rawStatus = 'paid', sellingPrice } = req.body;
+      if (!productId || !quantity || !sellingPrice || !rawMethod) {
         await session.abortTransaction();
         return res.status(400).json({ ok: false, error: 'All fields are required: productId, quantity, sellingPrice, paymentMethod.' });
       }
+
+      const methodMap: Record<string, string> = { 'cash': 'cash', 'card': 'card', 'mobile': 'mobile', 'Cash': 'cash', 'Card': 'card', 'Mobile Money': 'mobile', 'mobile money': 'mobile' };
+      const paymentMethod = methodMap[rawMethod] || rawMethod.toLowerCase();
+      const paymentStatus = rawStatus.toLowerCase();
 
       const product = await Product.findById(productId).session(session);
       if (!product) { await session.abortTransaction(); return res.status(404).json({ ok: false, error: 'Product not found.' }); }

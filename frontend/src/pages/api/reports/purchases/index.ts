@@ -16,18 +16,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const dateFilter: Record<string, Date> = {};
     if (startDate) dateFilter.$gte = new Date(startDate as string);
     if (endDate) { const end = new Date(endDate as string); end.setHours(23, 59, 59, 999); dateFilter.$lte = end; }
-    const matchStage: Record<string, unknown> = dateFilter.$gte || dateFilter.$lte ? { purchaseDate: dateFilter } : {};
+    const matchStage: Record<string, unknown> = dateFilter.$gte || dateFilter.$lte ? { date: dateFilter } : {};
 
     let dateGroupFormat: unknown;
-    if (groupBy === 'week') dateGroupFormat = { $dateToString: { format: '%Y-W%V', date: '$purchaseDate' } };
-    else if (groupBy === 'month') dateGroupFormat = { $dateToString: { format: '%Y-%m', date: '$purchaseDate' } };
-    else dateGroupFormat = { $dateToString: { format: '%Y-%m-%d', date: '$purchaseDate' } };
+    if (groupBy === 'week') dateGroupFormat = { $dateToString: { format: '%Y-W%V', date: '$date' } };
+    else if (groupBy === 'month') dateGroupFormat = { $dateToString: { format: '%Y-%m', date: '$date' } };
+    else dateGroupFormat = { $dateToString: { format: '%Y-%m-%d', date: '$date' } };
 
     const [totalsResult, timeline, topProducts, topSuppliers, paymentMethods] = await Promise.all([
       Purchase.aggregate([{ $match: matchStage }, { $group: { _id: null, totalSpent: { $sum: '$totalCostTZS' }, totalOrders: { $sum: 1 }, totalQuantity: { $sum: '$quantityPurchased' } } }]),
-      Purchase.aggregate([{ $match: matchStage }, { $group: { _id: dateGroupFormat, spent: { $sum: '$totalCostTZS' }, orders: { $sum: 1 }, quantity: { $sum: '$quantityPurchased' } } }, { $sort: { _id: 1 } }, { $limit: 365 }]),
+      Purchase.aggregate([{ $match: matchStage }, { $group: { _id: dateGroupFormat, spend: { $sum: '$totalCostTZS' }, purchases: { $sum: 1 }, quantity: { $sum: '$quantityPurchased' } } }, { $sort: { _id: 1 } }, { $limit: 365 }]),
       Purchase.aggregate([{ $match: matchStage }, { $group: { _id: '$productId', productName: { $first: '$productSnapshot.name' }, totalQuantity: { $sum: '$quantityPurchased' }, totalSpent: { $sum: '$totalCostTZS' }, orders: { $sum: 1 } } }, { $sort: { totalSpent: -1 } }, { $limit: 10 }]),
-      Purchase.aggregate([{ $match: matchStage }, { $group: { _id: '$supplier', totalSpent: { $sum: '$totalCostTZS' }, orders: { $sum: 1 } } }, { $sort: { totalSpent: -1 } }, { $limit: 10 }]),
+      Purchase.aggregate([{ $match: matchStage }, { $group: { _id: '$supplierText', totalSpent: { $sum: '$totalCostTZS' }, orders: { $sum: 1 } } }, { $sort: { totalSpent: -1 } }, { $limit: 10 }]),
       Purchase.aggregate([{ $match: matchStage }, { $group: { _id: '$paymentMethod', count: { $sum: 1 }, total: { $sum: '$totalCostTZS' } } }]),
     ]);
 
@@ -36,8 +36,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.json({
       ok: true,
       data: {
-        totals: { totalSpent: totals.totalSpent, totalOrders: totals.totalOrders, totalQuantity: totals.totalQuantity, averageOrderValue: totals.totalOrders > 0 ? totals.totalSpent / totals.totalOrders : 0 },
-        timeline: timeline.map((i: any) => ({ period: i._id, spent: i.spent, orders: i.orders, quantity: i.quantity })),
+        totals: { totalSpend: totals.totalSpent, totalPurchases: totals.totalOrders, totalQuantity: totals.totalQuantity, averagePurchaseValue: totals.totalOrders > 0 ? totals.totalSpent / totals.totalOrders : 0 },
+        timeline: timeline.map((i: any) => ({ period: i._id, spend: i.spend, purchases: i.purchases, quantity: i.quantity })),
         topProducts: topProducts.map((i: any) => ({ productId: i._id, name: i.productName, quantity: i.totalQuantity, spent: i.totalSpent, orders: i.orders })),
         topSuppliers: topSuppliers.map((i: any) => ({ supplier: i._id, totalSpent: i.totalSpent, orders: i.orders })),
         paymentMethods: paymentMethods.map((i: any) => ({ method: i._id, count: i.count, total: i.total })),

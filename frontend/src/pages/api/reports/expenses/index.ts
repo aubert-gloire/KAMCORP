@@ -34,7 +34,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.json({
       ok: true,
       data: {
-        totals: { totalAmount: totals.totalAmount, totalCount: totals.totalCount, averageAmount: totals.avgAmount },
+        totals: { totalAmount: totals.totalAmount, totalExpenses: totals.totalCount, averageExpenseAmount: totals.avgAmount },
         timeline: timeline.map((i: any) => ({ period: i._id, amount: i.amount, count: i.count })),
         categoryBreakdown: categoryBreakdown.map((i: any) => ({ category: i._id, total: i.total, count: i.count, percentage: totals.totalAmount > 0 ? ((i.total / totals.totalAmount) * 100).toFixed(2) : 0 })),
       },

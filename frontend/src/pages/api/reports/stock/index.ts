@@ -12,32 +12,43 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   await connectDB();
 
   try {
-    const products = await Product.find({}).sort({ stockQuantity: 1 }).lean();
+    const rawProducts = await Product.find({}).sort({ stockQuantity: 1 });
 
-    const totalProducts = products.length;
-    const totalStockValue = products.reduce((sum: number, p: any) => sum + (p.stockQuantity * p.purchasePriceTZS), 0);
-    const totalRetailValue = products.reduce((sum: number, p: any) => sum + (p.stockQuantity * p.sellingPriceTZS), 0);
-    const lowStockItems = products.filter((p: any) => p.stockQuantity <= (p.reorderLevel || 5));
-    const outOfStockItems = products.filter((p: any) => p.stockQuantity === 0);
+    const allProducts = rawProducts.map((p: any) => ({
+      id: p._id.toString(),
+      name: p.name,
+      sku: p.sku,
+      category: p.category || 'Uncategorized',
+      stockQuantity: p.stockQuantity,
+      costPriceTZS: p.costPriceTZS || 0,
+      unitPriceTZS: p.unitPriceTZS || 0,
+      reorderLevel: p.reorderLevel || 5,
+      isLowStock: p.stockQuantity <= (p.reorderLevel || 5),
+      stockValue: p.stockQuantity * (p.costPriceTZS || 0),
+    }));
 
-    const categoryBreakdown = products.reduce((acc: Record<string, any>, p: any) => {
-      const cat = p.category || 'Uncategorized';
-      if (!acc[cat]) acc[cat] = { category: cat, count: 0, stockValue: 0, retailValue: 0, totalQuantity: 0 };
-      acc[cat].count += 1;
-      acc[cat].stockValue += p.stockQuantity * p.purchasePriceTZS;
-      acc[cat].retailValue += p.stockQuantity * p.sellingPriceTZS;
-      acc[cat].totalQuantity += p.stockQuantity;
-      return acc;
-    }, {});
+    const totalProducts = allProducts.length;
+    const totalStockValue = allProducts.reduce((sum, p) => sum + p.stockValue, 0);
+    const totalRetailValue = allProducts.reduce((sum, p) => sum + p.stockQuantity * p.unitPriceTZS, 0);
+    const lowStockCount = allProducts.filter(p => p.isLowStock).length;
+    const outOfStockCount = allProducts.filter(p => p.stockQuantity === 0).length;
+
+    const categoryMap: Record<string, any> = {};
+    for (const p of allProducts) {
+      if (!categoryMap[p.category]) categoryMap[p.category] = { category: p.category, count: 0, stockValue: 0, retailValue: 0, totalQuantity: 0 };
+      categoryMap[p.category].count += 1;
+      categoryMap[p.category].stockValue += p.stockValue;
+      categoryMap[p.category].retailValue += p.stockQuantity * p.unitPriceTZS;
+      categoryMap[p.category].totalQuantity += p.stockQuantity;
+    }
 
     res.json({
       ok: true,
       data: {
-        summary: { totalProducts, totalStockValue, totalRetailValue, potentialProfit: totalRetailValue - totalStockValue, lowStockCount: lowStockItems.length, outOfStockCount: outOfStockItems.length },
-        products,
-        lowStockItems,
-        outOfStockItems,
-        categoryBreakdown: Object.values(categoryBreakdown),
+        totals: { totalProducts, totalStockValue, totalRetailValue, potentialProfit: totalRetailValue - totalStockValue, lowStockCount, outOfStockCount },
+        allProducts,
+        lowStockItems: allProducts.filter(p => p.isLowStock),
+        categoryBreakdown: Object.values(categoryMap),
       },
     });
   } catch (error) {

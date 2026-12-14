@@ -17,8 +17,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (startDate) dateFilter.$gte = new Date(startDate as string);
     if (endDate) { const end = new Date(endDate as string); end.setHours(23, 59, 59, 999); dateFilter.$lte = end; }
 
-    const matchStage: Record<string, unknown> = { ...(dateFilter.$gte || dateFilter.$lte ? { date: dateFilter } : {}), paymentStatus: 'paid' };
-    const pendingMatchStage: Record<string, unknown> = { ...(dateFilter.$gte || dateFilter.$lte ? { date: dateFilter } : {}), paymentStatus: 'pending' };
+    const matchStage: Record<string, unknown> = { ...(dateFilter.$gte || dateFilter.$lte ? { date: dateFilter } : {}), paymentStatus: { $in: ['paid', 'Paid'] } };
+    const pendingMatchStage: Record<string, unknown> = { ...(dateFilter.$gte || dateFilter.$lte ? { date: dateFilter } : {}), paymentStatus: { $in: ['pending', 'Pending'] } };
 
     let dateGroupFormat: unknown;
     if (groupBy === 'week') dateGroupFormat = { $dateToString: { format: '%Y-W%V', date: '$date' } };

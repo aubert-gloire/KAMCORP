@@ -402,7 +402,7 @@ export default function Reports() {
                   </div>
                   <h4 className="font-semibold text-text-primary mb-2">Select Report Type</h4>
                   <p className="text-sm text-text-secondary">
-                    Choose from Sales, Stock, or Purchases reports to analyze specific business metrics
+                    Choose from Sales, Stock, Purchases, or Expenses reports to analyze specific business metrics
                   </p>
                 </div>
 
@@ -440,6 +440,9 @@ export default function Reports() {
                   </span>
                   <span className="px-4 py-2 bg-error/10 text-error rounded-lg text-sm font-medium">
                     🛒 Purchases Report - Cost & supplier trends
+                  </span>
+                  <span className="px-4 py-2 bg-warning/10 text-warning rounded-lg text-sm font-medium">
+                    💸 Expenses Report - Spending by category
                   </span>
                 </div>
               </div>
@@ -596,10 +599,10 @@ export default function Reports() {
                         stroke="#9ca3af"
                         tick={{ fill: '#9ca3af', fontSize: 12 }}
                       />
-                      <YAxis 
+                      <YAxis
                         stroke="#9ca3af"
                         tick={{ fill: '#9ca3af', fontSize: 12 }}
-                        tickFormatter={(value) => `${(value / 1000000).toFixed(1)}M`}
+                        tickFormatter={(value) => formatNumber(value)}
                       />
                       <Tooltip
                         contentStyle={{
@@ -724,9 +727,14 @@ export default function Reports() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-text-secondary mb-1">Total Stock Value</p>
-                    <p className="text-2xl font-bold text-success">
-                      TZS {stockReport.totals.totalStockValue.toLocaleString()}
-                    </p>
+                    <div className="group relative inline-block">
+                      <p className="text-2xl font-bold text-success cursor-help">
+                        TZS {formatNumber(stockReport.totals.totalStockValue)}
+                      </p>
+                      <div className="absolute left-0 top-full mt-2 hidden group-hover:block bg-surface-hover border border-border rounded-lg p-3 shadow-lg z-10 whitespace-nowrap">
+                        <p className="text-sm text-text-primary font-semibold">TZS {stockReport.totals.totalStockValue.toLocaleString()}</p>
+                      </div>
+                    </div>
                   </div>
                   <div className="bg-success/10 text-success p-3 rounded-xl">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -895,15 +903,22 @@ export default function Reports() {
                       margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.3} />
-                      <XAxis 
-                        dataKey="displayPeriod" 
+                      <XAxis
+                        dataKey="displayPeriod"
                         stroke="#9ca3af"
                         tick={{ fill: '#9ca3af', fontSize: 12 }}
                       />
-                      <YAxis 
+                      <YAxis
+                        yAxisId="left"
                         stroke="#9ca3af"
                         tick={{ fill: '#9ca3af', fontSize: 12 }}
-                        tickFormatter={(value) => `${(value / 1000000).toFixed(1)}M`}
+                        tickFormatter={(value) => formatNumber(value)}
+                      />
+                      <YAxis
+                        yAxisId="right"
+                        orientation="right"
+                        stroke="#9ca3af"
+                        tick={{ fill: '#9ca3af', fontSize: 12 }}
                       />
                       <Tooltip
                         contentStyle={{
@@ -913,18 +928,19 @@ export default function Reports() {
                           color: '#f3f4f6'
                         }}
                         formatter={(value: number, name: string) => {
-                          if (name === 'spend') return [`TZS ${value.toLocaleString()}`, 'Cost'];
+                          if (name === 'Cost (TZS)') return [`TZS ${value.toLocaleString()}`, 'Cost'];
                           return [value, 'Purchases'];
                         }}
                         labelFormatter={(label) => `Period: ${label}`}
                       />
-                      <Legend 
+                      <Legend
                         wrapperStyle={{ paddingTop: '20px' }}
                         iconType="circle"
                       />
                       <Line
                         type="monotone"
                         dataKey="spend"
+                        yAxisId="left"
                         stroke="#ef4444"
                         strokeWidth={3}
                         dot={{ fill: '#ef4444', r: 4 }}
@@ -934,18 +950,12 @@ export default function Reports() {
                       <Line
                         type="monotone"
                         dataKey="purchases"
+                        yAxisId="right"
                         stroke="#f59e0b"
                         strokeWidth={2}
                         dot={{ fill: '#f59e0b', r: 3 }}
                         activeDot={{ r: 5 }}
                         name="Purchase Count"
-                        yAxisId="right"
-                      />
-                      <YAxis 
-                        yAxisId="right"
-                        orientation="right"
-                        stroke="#9ca3af"
-                        tick={{ fill: '#9ca3af', fontSize: 12 }}
                       />
                     </LineChart>
                   </ResponsiveContainer>

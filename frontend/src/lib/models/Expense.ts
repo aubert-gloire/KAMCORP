@@ -4,7 +4,6 @@ const expenseSchema = new mongoose.Schema({
   category: {
     type: String,
     required: true,
-    enum: ['transport', 'food', 'maintenance', 'taxes', 'other'],
   },
   amount: { type: Number, required: true, min: 0 },
   description: { type: String, required: true, trim: true, maxlength: 500 },

@@ -97,6 +97,44 @@ export const generatePurchasesPDF = (purchases: any[], dateRange: string): Promi
     doc.end();
   });
 
+export const generateExpensesPDF = (expenses: any[], dateRange: string): Promise<Buffer> =>
+  makePDF(doc => {
+    doc.fontSize(24).font('Helvetica-Bold').text('Expenses Report', { align: 'center' });
+    doc.moveDown(0.5).fontSize(11).font('Helvetica').text(dateRange || 'All Time', { align: 'center' });
+    doc.moveDown(1.5);
+
+    const totalAmount = expenses.reduce((s, x) => s + (x.amount || 0), 0);
+    doc.rect(50, doc.y, 495, 70).fillAndStroke('#f3f4f6', '#d1d5db').fillColor('#000000');
+    doc.fontSize(12).font('Helvetica-Bold').text('Summary', 60, doc.y + 15);
+    doc.fontSize(11).font('Helvetica')
+      .text(`Total Expenses: ${expenses.length}`, 60, doc.y + 10)
+      .text(`Total Amount: TZS ${totalAmount.toLocaleString()}`, 60, doc.y + 5);
+    doc.moveDown(3);
+
+    const cols = [
+      { text: '#', x: 60, width: 25 }, { text: 'Date', x: 95, width: 70 },
+      { text: 'Description', x: 175, width: 130 }, { text: 'Category', x: 315, width: 80 },
+      { text: 'Amount (TZS)', x: 405, width: 130 },
+    ];
+    drawTableHeader(doc, doc.y, cols);
+    doc.moveDown(1.5);
+
+    let y = doc.y;
+    expenses.forEach((e, i) => {
+      if (y > 700) { doc.addPage(); y = 50; drawTableHeader(doc, y, cols); y += 30; }
+      if (i % 2 === 0) doc.rect(50, y - 5, 495, 25).fill('#f9fafb');
+      doc.fontSize(9).fillColor('#000000');
+      doc.text(`${i + 1}`, 60, y, { width: 25 });
+      doc.text(new Date(e.date).toLocaleDateString(), 95, y, { width: 70 });
+      doc.text((e.description || '').substring(0, 22), 175, y, { width: 130 });
+      doc.text((e.category || '').substring(0, 13), 315, y, { width: 80 });
+      doc.text((e.amount || 0).toLocaleString(), 405, y, { width: 130, align: 'right' });
+      y += 25;
+    });
+    doc.fontSize(8).fillColor('#6b7280').text(`Generated on ${new Date().toLocaleString()}`, 50, 750, { align: 'center' });
+    doc.end();
+  });
+
 export const generateStockPDF = (products: any[]): Promise<Buffer> =>
   makePDF(doc => {
     doc.fontSize(24).font('Helvetica-Bold').text('Stock Report', { align: 'center' });

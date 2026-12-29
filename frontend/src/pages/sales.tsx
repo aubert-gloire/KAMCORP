@@ -967,8 +967,8 @@ export default function Sales() {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-text-secondary">Payment Status:</span>
-                <span className={`font-medium ${selectedSale.paymentStatus === 'Paid' ? 'text-success' : 'text-warning'}`}>
-                  {selectedSale.paymentStatus}
+                <span className={`font-medium ${selectedSale.paymentStatus === 'paid' ? 'text-success' : 'text-warning'}`}>
+                  {selectedSale.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
                 </span>
               </div>
             </div>

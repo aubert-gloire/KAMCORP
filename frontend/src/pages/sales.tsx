@@ -48,7 +48,7 @@ interface Sale {
   quantity: number;
   totalAmount: number;
   paymentMethod: 'Cash' | 'Card' | 'Mobile Money';
-  paymentStatus: 'Paid' | 'Pending';
+  paymentStatus: 'paid' | 'pending';
   saleDate: string;
   createdBy: {
     fullName: string;
@@ -62,7 +62,7 @@ const saleSchema = z.object({
   paymentMethod: z.enum(['Cash', 'Card', 'Mobile Money'], {
     errorMap: () => ({ message: 'Payment method is required' }),
   }),
-  paymentStatus: z.enum(['Paid', 'Pending'], {
+  paymentStatus: z.enum(['paid', 'pending'], {
     errorMap: () => ({ message: 'Payment status is required' }),
   }),
 });
@@ -80,7 +80,7 @@ export default function Sales() {
   const [formData, setFormData] = useState<Partial<SaleFormData>>({
     quantity: 1,
     paymentMethod: 'Cash',
-    paymentStatus: 'Paid',
+    paymentStatus: 'paid',
   });
   const [errors, setErrors] = useState<Partial<Record<keyof SaleFormData, string>>>({});
   const [selectedProductId, setSelectedProductId] = useState('');
@@ -141,9 +141,9 @@ export default function Sales() {
         quantity: data.quantity,
         sellingPrice: data.sellingPrice,
         paymentMethod: paymentMethodMap[data.paymentMethod] || 'cash',
-        paymentStatus: data.paymentStatus.toLowerCase()
+        paymentStatus: data.paymentStatus
       };
-      
+
       const response = await api.post('/sales', requestData);
       return response.data;
     },
@@ -192,7 +192,7 @@ export default function Sales() {
       if (data.quantity) requestData.quantity = data.quantity;
       if (data.sellingPrice) requestData.sellingPrice = data.sellingPrice;
       if (data.paymentMethod) requestData.paymentMethod = paymentMethodMap[data.paymentMethod] || 'cash';
-      if (data.paymentStatus) requestData.paymentStatus = data.paymentStatus.toLowerCase();
+      if (data.paymentStatus) requestData.paymentStatus = data.paymentStatus;
       
       const response = await api.put(`/sales/${id}`, requestData);
       return response.data;
@@ -236,7 +236,7 @@ export default function Sales() {
     setFormData({
       quantity: 1,
       paymentMethod: 'Cash',
-      paymentStatus: 'Paid',
+      paymentStatus: 'paid',
     });
     setSelectedProductId('');
     setProductSearch('');
@@ -584,12 +584,12 @@ export default function Sales() {
                     <td className="py-3 px-4">
                       <span
                         className={`px-2 py-1 text-xs font-medium rounded-lg ${
-                          sale.paymentStatus === 'Paid'
+                          sale.paymentStatus === 'paid'
                             ? 'bg-success/10 text-success'
                             : 'bg-error/10 text-error'
                         }`}
                       >
-                        {sale.paymentStatus}
+                        {sale.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-sm text-text-secondary">
@@ -777,12 +777,12 @@ export default function Sales() {
           <Select
             label="Payment Status"
             name="paymentStatus"
-            value={formData.paymentStatus || 'Paid'}
+            value={formData.paymentStatus || 'paid'}
             onChange={handleChange}
             error={errors.paymentStatus}
           >
-            <option value="Paid">Paid</option>
-            <option value="Pending">Pending</option>
+            <option value="paid">Paid</option>
+            <option value="pending">Pending</option>
           </Select>
 
           {totalAmount > 0 && (
@@ -882,11 +882,11 @@ export default function Sales() {
             <Select
               label="Payment Status"
               name="paymentStatus"
-              value={editFormData.paymentStatus || 'Paid'}
+              value={editFormData.paymentStatus || 'paid'}
               onChange={(e) => setEditFormData({ ...editFormData, paymentStatus: e.target.value as any })}
             >
-              <option value="Paid">Paid</option>
-              <option value="Pending">Pending</option>
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
             </Select>
 
             {editFormData.sellingPrice && editFormData.quantity && (

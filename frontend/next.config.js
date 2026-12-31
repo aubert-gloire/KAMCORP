@@ -6,6 +6,12 @@ const nextConfig = {
   },
   experimental: {
     serverComponentsExternalPackages: ['pdfkit'],
+    outputFileTracingIncludes: {
+      '/api/reports/sales/export/pdf': ['./node_modules/pdfkit/js/data/**/*'],
+      '/api/reports/purchases/export/pdf': ['./node_modules/pdfkit/js/data/**/*'],
+      '/api/reports/stock/export/pdf': ['./node_modules/pdfkit/js/data/**/*'],
+      '/api/reports/expenses/export/pdf': ['./node_modules/pdfkit/js/data/**/*'],
+    },
   },
 }
 
